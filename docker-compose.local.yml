@@ -1,0 +1,45 @@
+version: "3.8"
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_USER=moujapp
+      - POSTGRES_PASSWORD=localpass
+      - POSTGRES_DB=moujapp
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  api:
+    build:
+      context: ./api
+    environment:
+      - PORT=3000
+      - DATABASE_URL=postgres://moujapp:localpass@postgres:5432/moujapp
+      - FRONTEND_ORIGIN=http://localhost:8080
+      - ADMIN_EMAIL=produtosdigitaisrd@gmail.com
+      - ADMIN_PASSWORD=eletrotecnica
+      - ADMIN_RESET=true
+      - JWT_SECRET=devsecret
+      - CSRF_SECRET=devcsrf
+      - COOKIE_SECURE=false
+    depends_on:
+      - postgres
+    ports:
+      - "3001:3000"
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      args:
+        - VITE_API_BASE_URL=http://localhost:3001
+        - VITE_ADMIN_EMAIL=produtosdigitaisrd@gmail.com
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+
+volumes:
+  pgdata:
